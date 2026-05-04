@@ -1,0 +1,44 @@
+{
+  "company_name_mapping": {
+    "NVCM": "New Vision Community Management",
+    "Five Keys": "FiveKeys Community Management",
+    "ACE PM": "ACE Property Management, Inc.",
+    "JEA": "Juda, Eskew, & Associates",
+    "HOA Living": "HOALiving",
+    "PMP": "PMP SMS",
+    "Silverleaf": "Silverleaf Management",
+    "CMGT": "Community Management, LLC",
+    "FiveCircle": "FiveCircle Management",
+    "Manor": "The Manor Association",
+    "Lang": "Lang Management",
+    "Compass Rose": "Compass Rose of North Texas"
+  },
+  "supabase_lookback_months": 3,
+  "strategic_thresholds": {
+    "renewal_risk_utilization_pct": 75,
+    "renewal_risk_csat": 5.0,
+    "upsell_utilization_pct": 100,
+    "churn_risk_csat": 4.0,
+    "competitive_min_mentions": 2
+  },
+  "health_badge": {
+    "green": { "min_deflection": 55, "min_csat": 5.0 },
+    "amber": { "min_deflection": 40, "min_csat": 4.0 }
+  },
+  "design_tokens": {
+    "bg_primary": "#0f172a",
+    "bg_card": "#1e293b",
+    "bg_card_hover": "#334155",
+    "text_primary": "#f8fafc",
+    "text_secondary": "#94a3b8",
+    "text_muted": "#64748b",
+    "border": "#334155",
+    "accent_blue": "#3b82f6",
+    "accent_green": "#22c55e",
+    "accent_amber": "#f59e0b",
+    "accent_red": "#ef4444",
+    "accent_purple": "#a855f7",
+    "accent_teal": "#14b8a6"
+  },
+  "test_companies": ["_Test", "Vantaca Internal", "Demo"]
+}

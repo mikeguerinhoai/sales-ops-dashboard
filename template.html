@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales Strategy &amp; Ops Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0f172a; --card: #1e293b; --card-hover: #334155;
+  --text: #f8fafc; --text-sec: #94a3b8; --muted: #64748b; --border: #334155;
+  --blue: #3b82f6; --green: #22c55e; --amber: #f59e0b; --red: #ef4444;
+  --purple: #a855f7; --teal: #14b8a6; --cyan: #06b6d4;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+.container { max-width: 1440px; margin: 0 auto; padding: 0 24px; }
+
+/* Header */
+header { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-bottom: 1px solid var(--border); padding: 16px 0; }
+header .container { display: flex; align-items: center; justify-content: space-between; }
+header h1 { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+header .tag { font-size: 10px; font-weight: 600; background: var(--purple); color: #fff; padding: 2px 8px; border-radius: 4px; letter-spacing: 0.5px; }
+header .meta { font-size: 12px; color: var(--muted); }
+
+/* Tabs */
+nav { background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; }
+nav .container { display: flex; gap: 0; overflow-x: auto; }
+nav button { background: none; border: none; color: var(--muted); font: 500 13px/1 'Inter', sans-serif; padding: 12px 16px; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: all .15s; }
+nav button:hover { color: var(--text-sec); }
+nav button.active { color: var(--blue); border-bottom-color: var(--blue); }
+nav .badge { font-size: 10px; background: var(--blue); color: #fff; padding: 1px 6px; border-radius: 8px; margin-left: 6px; }
+
+/* Grid */
+main { padding: 24px 0 48px; }
+.grid { display: grid; gap: 16px; }
+.gc2 { grid-template-columns: repeat(2, 1fr); }
+.gc3 { grid-template-columns: repeat(3, 1fr); }
+.gc4 { grid-template-columns: repeat(4, 1fr); }
+.gc5 { grid-template-columns: repeat(5, 1fr); }
+.gc6 { grid-template-columns: repeat(6, 1fr); }
+.gc8 { grid-template-columns: repeat(8, 1fr); }
+.span2 { grid-column: span 2; }
+.span3 { grid-column: span 3; }
+.span4 { grid-column: span 4; }
+@media (max-width: 1200px) { .gc4, .gc5, .gc6, .gc8 { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 900px) { .gc2, .gc3, .gc4, .gc5, .gc6, .gc8 { grid-template-columns: 1fr; } .span2, .span3, .span4 { grid-column: span 1; } }
+
+/* Cards */
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.card-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.card-value { font-size: 28px; font-weight: 800; }
+.card-sub { font-size: 12px; color: var(--text-sec); margin-top: 4px; }
+
+/* KPI colors */
+.val-blue { color: var(--blue); }
+.val-green { color: var(--green); }
+.val-amber { color: var(--amber); }
+.val-red { color: var(--red); }
+.val-purple { color: var(--purple); }
+.val-teal { color: var(--teal); }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:hover td { background: rgba(255,255,255,0.02); }
+.sort-btn { background: none; border: none; color: inherit; cursor: pointer; font: inherit; display: flex; align-items: center; gap: 4px; }
+.sort-btn .arrow { font-size: 10px; opacity: 0.5; }
+.sort-btn.active .arrow { opacity: 1; color: var(--blue); }
+
+/* Badges */
+.badge-green { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
+.badge-amber { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--amber); }
+.badge-red { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
+.badge-unknown { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px; }
+.pill-green { background: rgba(34,197,94,0.15); color: var(--green); }
+.pill-amber { background: rgba(245,158,11,0.15); color: var(--amber); }
+.pill-red { background: rgba(239,68,68,0.15); color: var(--red); }
+.pill-blue { background: rgba(59,130,246,0.15); color: var(--blue); }
+.pill-purple { background: rgba(168,85,247,0.15); color: var(--purple); }
+.pill-teal { background: rgba(20,184,166,0.15); color: var(--teal); }
+
+/* Filter buttons */
+.filters { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+.filter-btn { background: var(--card); border: 1px solid var(--border); color: var(--text-sec); font: 500 12px 'Inter', sans-serif; padding: 6px 12px; border-radius: 6px; cursor: pointer; transition: all .15s; }
+.filter-btn:hover { border-color: var(--blue); color: var(--text); }
+.filter-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+/* Alerts strip */
+.alert-strip { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.alert-item { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; font-size: 13px; }
+.alert-count { font-weight: 700; font-size: 16px; }
+
+/* Expand rows */
+.expand-btn { background: none; border: none; color: var(--blue); cursor: pointer; font-size: 12px; }
+.expand-panel { background: rgba(15,23,42,0.5); border-top: 1px solid var(--border); padding: 12px 16px; }
+.expand-panel .detail-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.expand-panel .detail-label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+.expand-panel .detail-value { font-size: 14px; font-weight: 600; margin-top: 2px; }
+
+/* Chart containers */
+.chart-wrap { position: relative; width: 100%; }
+.chart-wrap canvas { width: 100% !important; }
+
+/* Section headers */
+.section-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.section-desc { font-size: 12px; color: var(--text-sec); margin-bottom: 16px; }
+
+/* Utilization bar */
+.util-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; width: 80px; display: inline-block; vertical-align: middle; }
+.util-fill { height: 100%; border-radius: 3px; }
+
+/* Proof point */
+.proof-text { font-size: 12px; color: var(--teal); font-weight: 500; cursor: pointer; }
+.proof-text:hover { text-decoration: underline; }
+
+/* Heatmap cell */
+.heat-cell { display: inline-block; width: 32px; height: 24px; border-radius: 4px; text-align: center; font-size: 11px; font-weight: 600; line-height: 24px; }
+
+/* Signal cards */
+.signal-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; gap: 12px; align-items: flex-start; }
+.signal-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.signal-body { flex: 1; }
+.signal-company { font-weight: 600; font-size: 14px; }
+.signal-reason { font-size: 12px; color: var(--text-sec); margin-top: 2px; }
+
+/* Snippet */
+.snippet { background: rgba(15,23,42,0.6); border-left: 3px solid var(--blue); padding: 10px 14px; border-radius: 0 6px 6px 0; margin-bottom: 8px; font-size: 12px; line-height: 1.6; color: var(--text-sec); }
+.snippet em { color: var(--amber); font-style: normal; font-weight: 600; }
+.snippet .gong-link { color: var(--blue); font-size: 11px; text-decoration: none; }
+.snippet .gong-link:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+const SALES_OPS_DATA = {};
+</script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+// ── Data extraction ──────────────────────────────────────────────────────────
+const D = SALES_OPS_DATA;
+const S = D.summary || {};
+const CFG = D.config || {};
+const VP_LABELS = CFG.value_prop_labels || {};
+const OBJ_LABELS = CFG.objection_labels || {};
+const ENRICHMENT = D.product_enrichment || {};
+const SIGNALS = D.strategic_signals || {};
+const MAPPING = D.company_mapping || {};
+const PROFILES = D.company_profiles || [];
+const SELLERS = D.sellers || [];
+const DEALS = D.deals || [];
+const WIN_LOSS = D.win_loss || {};
+const TRENDS = D.monthly_trends || [];
+const TEST_COS = (D.config?.test_companies || []).map(t => t.toLowerCase());
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+const fmt = (n, d=0) => n == null ? '—' : Number(n).toLocaleString(undefined, {minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtPct = (n, d=1) => n == null ? '—' : `${Number(n).toFixed(d)}%`;
+const fmtUSD = (n, d=0) => n == null ? '—' : `$${Number(n).toLocaleString(undefined, {minimumFractionDigits:d, maximumFractionDigits:d})}`;
+const fmtK = (n) => n == null ? '—' : n >= 1000 ? `${(n/1000).toFixed(1)}K` : fmt(n);
+const isTest = (name) => TEST_COS.some(t => (name||'').toLowerCase().includes(t));
+const vpLabel = (k) => VP_LABELS[k] || k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+const objLabel = (k) => OBJ_LABELS[k] || k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+
+function badgeColor(b) {
+  return b === 'green' ? 'var(--green)' : b === 'amber' ? 'var(--amber)' : b === 'red' ? 'var(--red)' : 'var(--muted)';
+}
+
+// ── Pipeline filter context ──────────────────────────────────────────────────
+const PIPELINE_TYPES = ['all', 'new_business', 'renewal', 'cs_internal'];
+const PIPELINE_LABELS = { all: 'All', new_business: 'New Business', renewal: 'Renewal', cs_internal: 'CS Internal' };
+
+// ── Shared Components ────────────────────────────────────────────────────────
+
+function TabNav({ tabs, active, setActive }) {
+  return (
+    <nav><div className="container">
+      {tabs.map(t => (
+        <button key={t.id} className={active === t.id ? 'active' : ''} onClick={() => setActive(t.id)}>
+          {t.label}
+          {t.count != null && <span className="badge">{t.count}</span>}
+        </button>
+      ))}
+    </div></nav>
+  );
+}
+
+function KPICard({ title, value, sub, color='val-blue' }) {
+  return (
+    <div className="card">
+      <div className="card-title">{title}</div>
+      <div className={`card-value ${color}`}>{value}</div>
+      {sub && <div className="card-sub">{sub}</div>}
+    </div>
+  );
+}
+
+function HealthBadge({ badge }) {
+  const cls = `badge-${badge || 'unknown'}`;
+  return <span className={cls} title={badge || 'unknown'} />;
+}
+
+function UtilizationBar({ pct }) {
+  if (pct == null) return <span style={{color:'var(--muted)', fontSize:12}}>—</span>;
+  const color = pct > 100 ? 'var(--red)' : pct > 75 ? 'var(--green)' : 'var(--amber)';
+  const width = Math.min(pct, 150);
+  return (
+    <span style={{display:'flex', alignItems:'center', gap:6}}>
+      <span className="util-bar"><span className="util-fill" style={{width:`${(width/150)*100}%`, background:color}} /></span>
+      <span style={{fontSize:12, color, fontWeight:600}}>{fmtPct(pct,0)}</span>
+    </span>
+  );
+}
+
+function ProofPoint({ text }) {
+  if (!text) return null;
+  return <span className="proof-text" onClick={() => navigator.clipboard?.writeText(text)} title="Click to copy">{text}</span>;
+}
+
+function FilterBar({ options, active, setActive, labels }) {
+  return (
+    <div className="filters">
+      {options.map(o => (
+        <button key={o} className={`filter-btn ${active === o ? 'active' : ''}`} onClick={() => setActive(o)}>
+          {(labels || {})[o] || o}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function SortableHeader({ label, sortKey, currentSort, onSort }) {
+  const active = currentSort.key === sortKey;
+  const arrow = active ? (currentSort.dir === 'asc' ? '▲' : '▼') : '▲';
+  return (
+    <th><button className={`sort-btn ${active ? 'active' : ''}`} onClick={() => onSort(sortKey)}>
+      {label} <span className="arrow">{arrow}</span>
+    </button></th>
+  );
+}
+
+function useSort(defaultKey, defaultDir='desc') {
+  const [sort, setSort] = useState({ key: defaultKey, dir: defaultDir });
+  const toggle = useCallback((key) => {
+    setSort(prev => prev.key === key ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' });
+  }, []);
+  const sortFn = useCallback((arr) => {
+    return [...arr].sort((a, b) => {
+      let va = a[sort.key], vb = b[sort.key];
+      if (va == null) return 1; if (vb == null) return -1;
+      if (typeof va === 'string') { va = va.toLowerCase(); vb = (vb||'').toLowerCase(); }
+      return sort.dir === 'asc' ? (va < vb ? -1 : va > vb ? 1 : 0) : (va > vb ? -1 : va < vb ? 1 : 0);
+    });
+  }, [sort]);
+  return { sort, toggle, sortFn };
+}
+
+function ChartCanvas({ id, height, init }) {
+  const canvasRef = useRef(null);
+  const chartRef = useRef(null);
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    if (chartRef.current) chartRef.current.destroy();
+    chartRef.current = init(canvasRef.current);
+    return () => { if (chartRef.current) chartRef.current.destroy(); };
+  }, []);
+  return <div className="chart-wrap" style={{height}}><canvas ref={canvasRef} id={id} /></div>;
+}
+
+
+// ══════════════════════════════════════════════════════════════════════════════
+// TAB 1: COMMAND CENTER
+// ══════════════════════════════════════════════════════════════════════════════
+
+function CommandCenter() {
+  const winRate = WIN_LOSS.win_rate || S.win_rate || 0;
+  const totalDecided = WIN_LOSS.total_decided || 0;
+
+  return (<>
+    {/* KPI Row */}
+    <div className="grid gc8" style={{marginBottom:16}}>
+      <KPICard title="Gong Calls" value={fmtK(S.total_calls)} sub={`${S.unique_sellers || 0} sellers`} />
+      <KPICard title="Companies" value={fmt(S.unique_companies)} sub="In pipeline" />
+      <KPICard title="HOAi Customers" value={fmt(S.matched_customers)} sub={`${fmtPct(S.customer_overlap_pct,1)} overlap`} color="val-green" />
+      <KPICard title="Win Rate" value={fmtPct(winRate,1)} sub={`${totalDecided} decided`} color={winRate > 80 ? 'val-green' : 'val-amber'} />
+      <KPICard title="Pipeline ARR" value={fmtUSD(S.pipeline_arr)} color="val-purple" />
+      <KPICard title="HOAi ARR" value={fmtUSD(S.hoai_arr_in_pipeline)} sub="Matched customers" color="val-teal" />
+      <KPICard title="Avg HOAi Time%" value={fmtPct((S.avg_hoai_pct||0)*100, 1)} sub="Of call duration" />
+      <KPICard title="Deals" value={fmt(S.unique_deals)} sub={`${(S.pipeline_summary?.new_business||0)} NB / ${(S.pipeline_summary?.renewal||0)} Ren`} />
+    </div>
+
+    {/* Strategic Alerts */}
+    <div className="alert-strip">
+      <div className="alert-item">
+        <span style={{color:'var(--red)'}}>⚠</span>
+        <span>Renewal Risk</span>
+        <span className="alert-count" style={{color:'var(--red)'}}>{(SIGNALS.renewal_risk||[]).length}</span>
+      </div>
+      <div className="alert-item">
+        <span style={{color:'var(--green)'}}>↗</span>
+        <span>Upsell</span>
+        <span className="alert-count" style={{color:'var(--green)'}}>{(SIGNALS.upsell_candidates||[]).length}</span>
+      </div>
+      <div className="alert-item">
+        <span style={{color:'var(--amber)'}}>🏷</span>
+        <span>Competitive</span>
+        <span className="alert-count" style={{color:'var(--amber)'}}>{(SIGNALS.competitive_intel||[]).length}</span>
+      </div>
+      <div className="alert-item">
+        <span style={{color:'var(--teal)'}}>📈</span>
+        <span>Expansion</span>
+        <span className="alert-count" style={{color:'var(--teal)'}}>{(SIGNALS.expansion_targets||[]).length}</span>
+      </div>
+    </div>
+
+    <div className="grid gc2">
+      {/* Monthly Trend Chart */}
+      <div className="card span1">
+        <div className="card-title">Monthly Call Volume &amp; Outcomes</div>
+        <ChartCanvas id="trend-chart" height="280px" init={(ctx) => new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: TRENDS.map(t => t.month),
+            datasets: [
+              { label: 'Calls', data: TRENDS.map(t => t.count), backgroundColor: 'rgba(59,130,246,0.6)', yAxisID: 'y' },
+              { label: 'Won', data: TRENDS.map(t => (t.outcomes||{}).won || 0), type: 'line', borderColor: '#22c55e', pointBackgroundColor: '#22c55e', yAxisID: 'y1', tension: 0.3 },
+              { label: 'Lost', data: TRENDS.map(t => (t.outcomes||{}).lost || 0), type: 'line', borderColor: '#ef4444', pointBackgroundColor: '#ef4444', yAxisID: 'y1', tension: 0.3 },
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#94a3b8', font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(51,65,85,0.3)' } },
+              y: { position: 'left', ticks: { color: '#64748b' }, grid: { color: 'rgba(51,65,85,0.3)' }, title: { display: true, text: 'Calls', color: '#64748b' } },
+              y1: { position: 'right', ticks: { color: '#64748b' }, grid: { display: false }, title: { display: true, text: 'Deals', color: '#64748b' } },
+            }
+          }
+        })} />
+      </div>
+
+      {/* Pipeline Funnel */}
+      <div className="card span1">
+        <div className="card-title">Pipeline by Type</div>
+        <ChartCanvas id="pipeline-chart" height="280px" init={(ctx) => {
+          const ps = S.pipeline_summary || {};
+          return new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+              labels: ['New Business', 'Renewal', 'CS Internal'],
+              datasets: [{ data: [ps.new_business||0, ps.renewal||0, ps.cs_internal||0], backgroundColor: ['#3b82f6','#a855f7','#14b8a6'] }]
+            },
+            options: {
+              responsive: true, maintainAspectRatio: false,
+              plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', padding: 16, font: { size: 12 } } } }
+            }
+          });
+        }} />
+      </div>
+    </div>
+
+    {/* Customer vs Prospect breakdown */}
+    <div className="grid gc3" style={{marginTop:16}}>
+      <div className="card">
+        <div className="card-title">Customer vs Prospect (by Gong company)</div>
+        <ChartCanvas id="cust-prospect" height="200px" init={(ctx) => new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: ['HOAi Customers', 'Prospects'],
+            datasets: [{ data: [S.matched_customers||0, S.unmatched_prospects||0], backgroundColor: ['#22c55e','#334155'] }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 } } } } }
+        })} />
+      </div>
+
+      {/* Top Value Props */}
+      <div className="card">
+        <div className="card-title">Top Value Propositions</div>
+        <ChartCanvas id="vp-bar" height="200px" init={(ctx) => {
+          const vp = S.value_prop_frequency || {};
+          const sorted = Object.entries(vp).sort((a,b) => b[1]-a[1]);
+          return new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: sorted.map(([k]) => vpLabel(k)),
+              datasets: [{ data: sorted.map(([,v]) => v), backgroundColor: '#3b82f6' }]
+            },
+            options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#64748b' }, grid: { color: 'rgba(51,65,85,0.3)' } }, y: { ticks: { color: '#94a3b8', font: { size: 11 } } } } }
+          });
+        }} />
+      </div>
+
+      {/* Top Objections */}
+      <div className="card">
+        <div className="card-title">Top Objections</div>
+        <ChartCanvas id="obj-bar" height="200px" init={(ctx) => {
+          const obj = S.objection_frequency || {};
+          const sorted = Object.entries(obj).sort((a,b) => b[1]-a[1]);
+          return new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: sorted.map(([k]) => objLabel(k)),
+              datasets: [{ data: sorted.map(([,v]) => v), backgroundColor: '#ef4444' }]
+            },
+            options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#64748b' }, grid: { color: 'rgba(51,65,85,0.3)' } }, y: { ticks: { color: '#94a3b8', font: { size: 11 } } } } }
+          });
+        }} />
+      </div>
+    </div>
+  </>);
+}
+
+
+// ══════════════════════════════════════════════════════════════════════════════
+// TAB 2: REP INTELLIGENCE
+// ══════════════════════════════════════════════════════════════════════════════
+
+function RepIntelligence() {
+  const [pipeFilter, setPipeFilter] = useState('all');
+  const [expanded, setExpanded] = useState(null);
+  const { sort, toggle, sortFn } = useSort('total_calls');
+
+  const sellers = useMemo(() => {
+    let list = SELLERS.filter(s => !isTest(s.name));
+    if (pipeFilter !== 'all') {
+      list = list.filter(s => (s.pipeline_type_mix||{})[pipeFilter] > 0);
+    }
+    return sortFn(list);
+  }, [pipeFilter, sort]);
+
+  return (<>
+    <FilterBar options={PIPELINE_TYPES} active={pipeFilter} setActive={setPipeFilter} labels={PIPELINE_LABELS} />
+    <div className="card" style={{overflowX:'auto'}}>
+      <table>
+        <thead><tr>
+          <SortableHeader label="Seller" sortKey="name" currentSort={sort} onSort={toggle} />
+          <SortableHeader label="Calls" sortKey="total_calls" currentSort={sort} onSort={toggle} />
+          <SortableHeader label="Deals" sortKey="deals_touched" currentSort={sort} onSort={toggle} />
+          <SortableHeader label="Win Rate" sortKey="win_rate" currentSort={sort} onSort={toggle} />
+          <th>Top VP</th>
+          <th>Top Objection</th>
+          <th>Customer Accts</th>
+          <th></th>
+        </tr></thead>
+        <tbody>
+          {sellers.slice(0, 50).map(s => {
+            const topVP = Object.entries(s.value_prop_mix||{}).sort((a,b)=>b[1]-a[1])[0];
+            const topObj = Object.entries(s.objection_encounter_rate||{}).sort((a,b)=>b[1]-a[1])[0];
+            const custAccts = s.customer_accounts || [];
+            const isExp = expanded === s.name;
+            return (<React.Fragment key={s.name}>
+              <tr>
+                <td style={{fontWeight:600}}>{s.name}{s.title ? <span style={{color:'var(--muted)', fontSize:11, marginLeft:6}}>{s.title}</span> : null}</td>
+                <td>{fmt(s.total_calls)}</td>
+                <td>{fmt(s.deals_touched)}</td>
+                <td><span style={{color: s.win_rate > 70 ? 'var(--green)' : s.win_rate > 40 ? 'var(--amber)' : 'var(--red)'}}>{s.win_rate != null ? fmtPct(s.win_rate,0) : '—'}</span></td>
+                <td>{topVP ? <span className="pill pill-blue">{vpLabel(topVP[0])}</span> : '—'}</td>
+                <td>{topObj ? <span className="pill pill-red">{objLabel(topObj[0])}</span> : '—'}</td>
+                <td>
+                  {custAccts.length > 0 ? custAccts.map(a => (
+                    <span key={a.company} style={{marginRight:6}}>
+                      <HealthBadge badge={a.health_badge} /> <span style={{fontSize:12}}>{a.company}</span>
+                    </span>
+                  )) : <span style={{color:'var(--muted)', fontSize:12}}>—</span>}
+                </td>
+                <td><button className="expand-btn" onClick={() => setExpanded(isExp ? null : s.name)}>{isExp ? '▾' : '▸'}</button></td>
+              </tr>
+              {isExp && <tr><td colSpan={8} style={{padding:0}}>
+                <div className="expand-panel">
+                  <div className="detail-grid">
+                    <div>
+                      <div className="detail-label">Value Prop Mix</div>
+                      {Object.entries(s.value_prop_mix||{}).sort((a,b)=>b[1]-a[1]).map(([k,v]) => (
+                        <div key={k} style={{fontSize:12, marginTop:4}}>{vpLabel(k)}: <strong>{fmtPct(v*100,0)}</strong></div>
+                      ))}
+                    </div>
+                    <div>
+                      <div className="detail-label">Objection Encounter Rate</div>
+                      {Object.entries(s.objection_encounter_rate||{}).sort((a,b)=>b[1]-a[1]).map(([k,v]) => (
+                        <div key={k} style={{fontSize:12, marginTop:4}}>{objLabel(k)}: <strong>{fmtPct(v*100,0)}</strong></div>
+                      ))}
+                    </div>
+                    <div>
+                      <div className="detail-label">Pipeline Mix</div>
+                      {Object.entries(s.pipeline_type_mix||{}).sort((a,b)=>b[1]-a[1]).map(([k,v]) => (
+                        <div key={k} style={{fontSize:12, marginTop:4}}>{PIPELINE_LABELS[k]||k}: <strong>{fmtPct(v*100,0)}</strong></div>
+                      ))}
+                      <div style={{marginTop:8}}>
+                        <div className="detail-label">Outcomes</div>
+                        {Object.entries(s.outcomes||{}).map(([k,v]) => (
+                          <div key={k} style={{fontSize:12, marginTop:4}}>{k}: <strong>{v}</strong></div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </td></tr>}
+            </React.Fragment>);
+          })}
+        </tbody>
+      </table>
+    </div>
+  </>);
+}
+
+
+// ══════════════════════════════════════════════════════════════════════════════
+// TAB 3: TALK TRACK & OBJECTION WAR ROOM
+// ══════════════════════════════════════════════════════════════════════════════
+
+function TalkTrackWarRoom() {
+  const vpLift = WIN_LOSS.value_prop_lift || {};
+
+  // Objection win-through rates from deals
+  const objectionOutcomes = useMemo(() => {
+    const map = {};
+    DEALS.forEach(d => {
+      Object.entries(d.objections || {}).forEach(([obj, count]) => {
+        if (count <= 0) return;
+        if (!map[obj]) map[obj] = { total: 0, won: 0, lost: 0 };
+        map[obj].total += 1;
+        if (d.deal_outcome === 'won') map[obj].won += 1;
+        if (d.deal_outcome === 'lost') map[obj].lost += 1;
+      });
+    });
+    return map;
+  }, []);
+
+  // Stage-specific playbook
+  const stagePlaybook = useMemo(() => {
+    const stageMap = {};
+    DEALS.forEach(d => {
+      const stage = d.stage || 'Unknown';
+      if (!stageMap[stage]) stageMap[stage] = { deals: 0, vps: {}, objs: {}, hoai_pcts: [] };
+      stageMap[stage].deals += 1;
+      Object.entries(d.value_props||{}).forEach(([k,v]) => { stageMap[stage].vps[k] = (stageMap[stage].vps[k]||0) + v; });
+      Object.entries(d.objections||{}).forEach(([k,v]) => { stageMap[stage].objs[k] = (stageMap[stage].objs[k]||0) + v; });
+    });
+    return Object.entries(stageMap)
+      .sort((a,b) => b[1].deals - a[1].deals)
+      .slice(0, 8)
+      .map(([stage, data]) => {
+        const topVP = Object.entries(data.vps).sort((a,b)=>b[1]-a[1])[0];
+        const topObj = Object.entries(data.objs).sort((a,b)=>b[1]-a[1])[0];
+        return { stage, deals: data.deals, topVP: topVP ? topVP[0] : null, topObj: topObj ? topObj[0] : null };
+      });
+  }, []);
+
+  // Top winning/losing snippets
+  const winSnippets = useMemo(() => {
+    const snippets = [];
+    DEALS.filter(d => d.deal_outcome === 'won' && d.snippets).forEach(d => {
+      (d.snippets||[]).slice(0,2).forEach(sn => snippets.push({...sn, deal: d.deal_name, account: d.account_name}));
+    });
+    return snippets.slice(0, 5);
+  }, []);
+  const loseSnippets = useMemo(() => {
+    const snippets = [];
+    DEALS.filter(d => d.deal_outcome === 'lost' && d.snippets).forEach(d => {
+      (d.snippets||[]).slice(0,2).forEach(sn => snippets.push({...sn, deal: d.deal_name, account: d.account_name}));
+    });
+    return snippets.slice(0, 5);
+  }, []);
+
+  return (<>
+    <div className="grid gc2">
+      {/* VP Frequency + Win Lift */}
+      <div className="card">
+        <div className="card-title">Value Prop Frequency &amp; Win Lift</div>
+        <ChartCanvas id="vp-lift" height="260px" init={(ctx) => {
+          const entries = Object.entries(vpLift).sort((a,b) => b[1] - a[1]);
+          return new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: entries.map(([k]) => vpLabel(k)),
+              datasets: [{
+                label: 'Win Lift %',
+                data: entries.map(([,v]) => v),
+                backgroundColor: entries.map(([,v]) => v > 0 ? 'rgba(34,197,94,0.6)' : 'rgba(239,68,68,0.6)')
+              }]
+            },
+            options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#64748b', callback: v => v+'%' }, grid: { color: 'rgba(51,65,85,0.3)' } }, y: { ticks: { color: '#94a3b8', font: { size: 11 } } } } }
+          });
+        }} />
+      </div>
+
+      {/* Objection × Outcome Heatmap */}
+      <div className="card">
+        <div className="card-title">Objection Win-Through Rate</div>
+        <div style={{overflowX:'auto'}}>
+          <table>
+            <thead><tr><th>Objection</th><th>Deals</th><th>Won</th><th>Lost</th><th>Win Rate</th></tr></thead>
+            <tbody>
+              {Object.entries(objectionOutcomes).sort((a,b)=>b[1].total-a[1].total).map(([obj, d]) => {
+                const wr = d.total > 0 ? (d.won / d.total * 100) : 0;
+                return (
+                  <tr key={obj}>
+                    <td><span className="pill pill-red">{objLabel(obj)}</span></td>
+                    <td>{d.total}</td>
+                    <td style={{color:'var(--green)'}}>{d.won}</td>
+                    <td style={{color:'var(--red)'}}>{d.lost}</td>
+                    <td><span style={{color: wr > 60 ? 'var(--green)' : wr > 40 ? 'var(--amber)' : 'var(--red)', fontWeight:600}}>{fmtPct(wr,0)}</span></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    {/* Stage-Specific Playbook */}
+    <div className="card" style={{marginTop:16}}>
+      <div className="card-title">Stage-Specific Playbook</div>
+      <table>
+        <thead><tr><th>Stage</th><th>Deals</th><th>Top Value Prop</th><th>Top Objection</th></tr></thead>
+        <tbody>
+          {stagePlaybook.map(s => (
+            <tr key={s.stage}>
+              <td style={{fontWeight:600}}>{s.stage}</td>
+              <td>{s.deals}</td>
+              <td>{s.topVP ? <span className="pill pill-blue">{vpLabel(s.topVP)}</span> : '—'}</td>
+              <td>{s.topObj ? <span className="pill pill-red">{objLabel(s.topObj)}</span> : '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    {/* Evidence: Winning & Losing Snippets */}
+    <div className="grid gc2" style={{marginTop:16}}>
+      <div className="card">
+        <div className="card-title" style={{color:'var(--green)'}}>✓ Winning Snippets</div>
+        {winSnippets.length === 0 ? <div style={{color:'var(--muted)', fontSize:12}}>No snippet data available</div> :
+          winSnippets.map((sn, i) => (
+            <div key={i} className="snippet">
+              <div style={{fontSize:11, color:'var(--muted)', marginBottom:4}}>{sn.account} — {sn.deal}</div>
+              {sn.text || sn.snippet || 'No text available'}
+              {sn.gong_url && <div style={{marginTop:4}}><a href={sn.gong_url} target="_blank" className="gong-link">Open in Gong →</a></div>}
+            </div>
+          ))
+        }
+      </div>
+      <div className="card">
+        <div className="card-title" style={{color:'var(--red)'}}>✗ Losing Snippets</div>
+        {loseSnippets.length === 0 ? <div style={{color:'var(--muted)', fontSize:12}}>No snippet data available</div> :
+          loseSnippets.map((sn, i) => (
+            <div key={i} className="snippet">
+              <div style={{fontSize:11, color:'var(--muted)', marginBottom:4}}>{sn.account} — {sn.deal}</div>
+              {sn.text || sn.snippet || 'No text available'}
+              {sn.gong_url && <div style={{marginTop:4}}><a href={sn.gong_url} target="_blank" className="gong-link">Open in Gong →</a></div>}
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </>);
+}
+
+
+// ══════════════════════════════════════════════════════════════════════════════
+// TAB 4: CUSTOMER INTELLIGENCE (THE KEY TAB)
+// ══════════════════════════════════════════════════════════════════════════════
+
+function CustomerIntelligence() {
+  const [filter, setFilter] = useState('all');
+  const [expanded, setExpanded] = useState(null);
+  const { sort, toggle, sortFn } = useSort('mention_count');
+
+  // Merge Gong profiles with product enrichment
+  const mergedData = useMemo(() => {
+    return PROFILES.filter(p => !isTest(p.company)).map(p => {
+      const enrich = ENRICHMENT[p.company] || {};
+      const usage = enrich.usage || {};
+      return {
+        company: p.company,
+        supabase_name: enrich.supabase_name || null,
+        has_product_data: !!enrich.usage,
+        // Gong fields
+        mention_count: p.mention_count || 0,
+        deal_outcome: p.deal_outcome || 'unknown',
+        deal_stage: p.deal_stage || '—',
+        arr: p.arr || 0,
+        segment: p.segment || '—',
+        value_props: p.value_props || {},
+        objections: p.objections || {},
+        avg_hoai_pct: p.avg_hoai_pct || 0,
+        // Supabase fields
+        total_calls: usage.total_calls || null,
+        deflection_rate: usage.deflection_rate || null,
+        transfer_rate: usage.transfer_rate || null,
+        error_rate: usage.error_rate || null,
+        avg_csat: enrich.avg_csat || null,
+        months_live: enrich.months_live || null,
+        utilization_pct: enrich.utilization_pct || null,
+        health_badge: enrich.health_badge || 'unknown',
+        proof_point: enrich.proof_point || null,
+        // Computed
+        topics: usage.topics || [],
+        completions: usage.completions || null,
+      };
+    });
+  }, []);
+
+  const filtered = useMemo(() => {
+    let list = mergedData;
+    if (filter === 'customers') list = list.filter(c => c.has_product_data);
+    else if (filter === 'prospects') list = list.filter(c => !c.has_product_data);
+    else if (filter === 'renewal_risk') {
+      const riskNames = new Set((SIGNALS.renewal_risk||[]).map(r => r.company));
+      list = list.filter(c => riskNames.has(c.company));
+    }
+    else if (filter === 'upsell') {
+      const upNames = new Set((SIGNALS.upsell_candidates||[]).map(r => r.company));
+      list = list.filter(c => upNames.has(c.company));
+    }
+    return sortFn(list);
+  }, [filter, sort, mergedData]);
+
+  const filterOptions = ['all', 'customers', 'prospects', 'renewal_risk', 'upsell'];
+  const filterLabels = {
+    all: `All (${mergedData.length})`,
+    customers: `Customers (${mergedData.filter(c=>c.has_product_data).length})`,
+    prospects: `Prospects (${mergedData.filter(c=>!c.has_product_data).length})`,
+    renewal_risk: `Renewal Risk (${(SIGNALS.renewal_risk||[]).length})`,
+    upsell: `Upsell (${(SIGNALS.upsell_candidates||[]).length})`,
+  };
+
+  return (<>
+    <FilterBar options={filterOptions} active={filter} setActive={setFilter} labels={filterLabels} />
+
+    <div className="grid gc2" style={{marginBottom:16}}>
+      {/* Scatter: Utilization vs CSAT */}
+      <div className="card">
+        <div className="card-title">Utilization % vs CSAT (Matched Customers)</div>
+        <ChartCanvas id="scatter-util-csat" height="300px" init={(ctx) => {
+          const points = mergedData.filter(c => c.utilization_pct != null && c.avg_csat != null).map(c => ({
+            x: c.utilization_pct, y: c.avg_csat,
+            r: Math.max(4, Math.min(20, (c.arr || 10000) / 5000)),
+            label: c.company,
+            badge: c.health_badge,
+          }));
+          return new Chart(ctx, {
+            type: 'bubble',
+            data: { datasets: [{
+              data: points,
+              backgroundColor: points.map(p => p.badge === 'green' ? 'rgba(34,197,94,0.5)' : p.badge === 'amber' ? 'rgba(245,158,11,0.5)' : 'rgba(239,68,68,0.5)'),
+              borderColor: points.map(p => p.badge === 'green' ? '#22c55e' : p.badge === 'amber' ? '#f59e0b' : '#ef4444'),
+              borderWidth: 1,
+            }]},
+            options: {
+              responsive: true, maintainAspectRatio: false,
+              plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `${c.raw.label}: ${c.raw.x.toFixed(0)}% util, ${c.raw.y.toFixed(1)} CSAT` } } },
+              scales: {
+                x: { title: { display: true, text: 'Utilization %', color: '#64748b' }, ticks: { color: '#64748b' }, grid: { color: 'rgba(51,65,85,0.3)' } },
+                y: { title: { display: true, text: 'Avg CSAT', color: '#64748b' }, ticks: { color: '#64748b' }, grid: { color: 'rgba(51,65,85,0.3)' }, min: 3, max: 7 },
+              }
+            }
+          });
+        }} />
+      </div>
+
+      {/* Health distribution */}
+      <div className="card">
+        <div className="card-title">Customer Health Distribution</div>
+        <ChartCanvas id="health-dist" height="300px" init={(ctx) => {
+          const counts = { green: 0, amber: 0, red: 0, unknown: 0 };
+          mergedData.filter(c => c.has_product_data).forEach(c => { counts[c.health_badge] = (counts[c.health_badge]||0) + 1; });
+          return new Chart(ctx, {
+            type: 'doughnut',
+            data: { labels: ['Green', 'Amber', 'Red', 'Unknown'], datasets: [{ data: [counts.green, counts.amber, counts.red, counts.unknown], backgroundColor: ['#22c55e','#f59e0b','#ef4444','#64748b'] }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', padding: 16 } } } }
+          });
+        }} />
+      </div>
+    </div>
+
+    {/* Merged table */}
+    <div className="card" style={{overflowX:'auto'}}>
+      <table>
+        <thead><tr>
+          <th style={{width:20}}></th>
+          <SortableHeader label="Company" sortKey="company" currentSort={sort} onSort={toggle} />
+          <SortableHeader label="Mentions" sortKey="mention_count" currentSort={sort} onSort={toggle} />
+          <th>Outcome</th>
+          <th>Stage</th>
+          <SortableHeader label="Calls" sortKey="total_calls" currentSort={sort} onSort={toggle} />
+          <SortableHeader label="Deflection" sortKey="deflection_rate" currentSort={sort} onSort={toggle} />
+          <SortableHeader label="CSAT" sortKey="avg_csat" currentSort={sort} onSort={toggle} />
+          <SortableHeader label="Utilization" sortKey="utilization_pct" currentSort={sort} onSort={toggle} />
+          <th>Proof Point</th>
+          <th></th>
+        </tr></thead>
+        <tbody>
+          {filtered.slice(0, 100).map(c => {
+            const isExp = expanded === c.company;
+            return (<React.Fragment key={c.company}>
+              <tr>
+                <td><HealthBadge badge={c.health_badge} /></td>
+                <td style={{fontWeight:600, maxWidth:200, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>{c.company}</td>
+                <td>{fmt(c.mention_count)}</td>
+                <td><span className={`pill pill-${c.deal_outcome==='won'?'green':c.deal_outcome==='lost'?'red':c.deal_outcome==='open'?'blue':'purple'}`}>{c.deal_outcome}</span></td>
+                <td style={{fontSize:12}}>{c.deal_stage}</td>
+                <td>{c.total_calls != null ? fmt(c.total_calls) : <span style={{color:'var(--muted)'}}>—</span>}</td>
+                <td>{c.deflection_rate != null ? <span style={{color: c.deflection_rate >= 55 ? 'var(--green)' : c.deflection_rate >= 40 ? 'var(--amber)' : 'var(--red)'}}>{fmtPct(c.deflection_rate,0)}</span> : <span style={{color:'var(--muted)'}}>—</span>}</td>
+                <td>{c.avg_csat != null ? <span style={{color: c.avg_csat >= 5.0 ? 'var(--green)' : c.avg_csat >= 4.0 ? 'var(--amber)' : 'var(--red)'}}>{c.avg_csat.toFixed(1)}</span> : <span style={{color:'var(--muted)'}}>—</span>}</td>
+                <td><UtilizationBar pct={c.utilization_pct} /></td>
+                <td><ProofPoint text={c.proof_point} /></td>
+                <td><button className="expand-btn" onClick={() => setExpanded(isExp ? null : c.company)}>{isExp ? '▾' : '▸'}</button></td>
+              </tr>
+              {isExp && <tr><td colSpan={11} style={{padding:0}}>
+                <div className="expand-panel">
+                  <div className="detail-grid">
+                    <div>
+                      <div className="detail-label">Value Props</div>
+                      {Object.entries(c.value_props).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v]) => (
+                        <div key={k} style={{fontSize:12, marginTop:4}}><span className="pill pill-blue">{vpLabel(k)}</span> × {v}</div>
+                      ))}
+                      <div className="detail-label" style={{marginTop:12}}>Objections</div>
+                      {Object.entries(c.objections).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v]) => (
+                        <div key={k} style={{fontSize:12, marginTop:4}}><span className="pill pill-red">{objLabel(k)}</span> × {v}</div>
+                      ))}
+                    </div>
+                    <div>
+                      {c.has_product_data ? <>
+                        <div className="detail-label">Product Metrics ({c.supabase_name})</div>
+                        <div style={{fontSize:12, marginTop:4}}>Total Calls: <strong>{fmt(c.total_calls)}</strong></div>
+                        <div style={{fontSize:12, marginTop:4}}>Deflection: <strong>{fmtPct(c.deflection_rate,1)}</strong></div>
+                        <div style={{fontSize:12, marginTop:4}}>Transfer Rate: <strong>{fmtPct(c.transfer_rate,1)}</strong></div>
+                        <div style={{fontSize:12, marginTop:4}}>Error Rate: <strong>{fmtPct(c.error_rate,1)}</strong></div>
+                        <div style={{fontSize:12, marginTop:4}}>Avg CSAT: <strong>{c.avg_csat ? c.avg_csat.toFixed(1) : '—'}</strong></div>
+                        <div style={{fontSize:12, marginTop:4}}>Months Live: <strong>{c.months_live || '—'}</strong></div>
+                        <div style={{fontSize:12, marginTop:4}}>Utilization: <strong>{c.utilization_pct ? fmtPct(c.utilization_pct,0) : '—'}</strong></div>
+                      </> : <div style={{color:'var(--muted)', fontSize:12}}>No product data (prospect)</div>}
+                    </div>
+                    <div>
+                      {c.topics.length > 0 && <>
+                        <div className="detail-label">Top Call Topics</div>
+                        {c.topics.slice(0,5).map(t => (
+                          <div key={t.topic} style={{fontSize:12, marginTop:4}}>{t.topic}: <strong>{t.count}</strong> ({t.deflected} deflected)</div>
+                        ))}
+                      </>}
+                      {c.completions && <>
+                        <div className="detail-label" style={{marginTop:12}}>AI Completions</div>
+                        <div style={{fontSize:12, marginTop:4}}>Approved: <strong>{c.completions.approved_real || 0}</strong></div>
+                        <div style={{fontSize:12, marginTop:4}}>Total: <strong>{c.completions.total || 0}</strong></div>
+                      </>}
+                    </div>
+                  </div>
+                </div>
+              </td></tr>}
+            </React.Fragment>);
+          })}
+        </tbody>
+      </table>
+      {filtered.length > 100 && <div style={{padding:12, textAlign:'center', color:'var(--muted)', fontSize:12}}>Showing 100 of {filtered.length} companies</div>}
+    </div>
+  </>);
+}
+
+
+// ══════════════════════════════════════════════════════════════════════════════
+// TAB 5: STRATEGIC SIGNALS
+// ══════════════════════════════════════════════════════════════════════════════
+
+function StrategicSignals() {
+  return (<>
+    {/* Renewal Risk */}
+    <div className="section-title" style={{color:'var(--red)'}}>⚠ Renewal Risk</div>
+    <div className="section-desc">Active renewal deals with low utilization (&lt;75%) or low CSAT (&lt;5.0)</div>
+    {(SIGNALS.renewal_risk||[]).length === 0 ? <div className="card" style={{marginBottom:16}}><div style={{color:'var(--muted)', fontSize:13, padding:8}}>No renewal risks detected</div></div> :
+      <div className="grid gc3" style={{marginBottom:24}}>
+        {(SIGNALS.renewal_risk||[]).map(r => (
+          <div key={r.company} className="signal-card">
+            <div className="signal-icon" style={{background:'rgba(239,68,68,0.15)'}}><HealthBadge badge={r.health_badge} /></div>
+            <div className="signal-body">
+              <div className="signal-company">{r.company}</div>
+              <div className="signal-reason">{r.reasons.join(' · ')}</div>
+              {r.proof_point && <ProofPoint text={r.proof_point} />}
+            </div>
+          </div>
+        ))}
+      </div>
+    }
+
+    {/* Upsell Candidates */}
+    <div className="section-title" style={{color:'var(--green)'}}>↗ Upsell Candidates</div>
+    <div className="section-desc">High utilization (&gt;100%) — exceeding included calls</div>
+    {(SIGNALS.upsell_candidates||[]).length === 0 ? <div className="card" style={{marginBottom:16}}><div style={{color:'var(--muted)', fontSize:13, padding:8}}>No upsell candidates detected</div></div> :
+      <div className="grid gc3" style={{marginBottom:24}}>
+        {(SIGNALS.upsell_candidates||[]).map(r => (
+          <div key={r.company} className="signal-card">
+            <div className="signal-icon" style={{background:'rgba(34,197,94,0.15)'}}>↗</div>
+            <div className="signal-body">
+              <div className="signal-company">{r.company}</div>
+              <div className="signal-reason">{fmtPct(r.utilization_pct, 0)} utilization · {fmt(r.monthly_calls)} calls/mo</div>
+              {r.proof_point && <ProofPoint text={r.proof_point} />}
+            </div>
+          </div>
+        ))}
+      </div>
+    }
+
+    {/* Competitive Intel */}
+    <div className="section-title" style={{color:'var(--amber)'}}>🏷 Competitive Intelligence</div>
+    <div className="section-desc">Companies with competitor objections in Gong calls</div>
+    {(SIGNALS.competitive_intel||[]).length === 0 ? <div className="card" style={{marginBottom:16}}><div style={{color:'var(--muted)', fontSize:13, padding:8}}>No competitive signals detected</div></div> :
+      <div className="grid gc3" style={{marginBottom:24}}>
+        {(SIGNALS.competitive_intel||[]).map(r => (
+          <div key={r.company} className="signal-card">
+            <div className="signal-icon" style={{background:'rgba(245,158,11,0.15)'}}>🏷</div>
+            <div className="signal-body">
+              <div className="signal-company">{r.company}</div>
+              <div className="signal-reason">{r.competitor_mentions} competitor mentions</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    }
+
+    {/* Expansion Targets */}
+    <div className="section-title" style={{color:'var(--teal)'}}>📈 Ready to Expand</div>
+    <div className="section-desc">High CSAT + high deflection — prime for SMS or tier upgrade</div>
+    {(SIGNALS.expansion_targets||[]).length === 0 ? <div className="card" style={{marginBottom:16}}><div style={{color:'var(--muted)', fontSize:13, padding:8}}>No expansion targets detected</div></div> :
+      <div className="grid gc3" style={{marginBottom:24}}>
+        {(SIGNALS.expansion_targets||[]).map(r => (
+          <div key={r.company} className="signal-card">
+            <div className="signal-icon" style={{background:'rgba(20,184,166,0.15)'}}>📈</div>
+            <div className="signal-body">
+              <div className="signal-company">{r.company}</div>
+              <div className="signal-reason">{fmtPct(r.deflection_rate, 0)} deflection · {r.avg_csat?.toFixed(1)} CSAT</div>
+              {r.proof_point && <ProofPoint text={r.proof_point} />}
+            </div>
+          </div>
+        ))}
+      </div>
+    }
+
+    {/* Win/Loss by segment */}
+    <div className="card" style={{marginTop:8}}>
+      <div className="card-title">Win/Loss: Existing Customers vs Prospects</div>
+      <div className="grid gc2">
+        <div>
+          <div style={{fontSize:13, fontWeight:600, marginBottom:8}}>Existing Customers (in Supabase)</div>
+          {(() => {
+            const custDeals = DEALS.filter(d => MAPPING[d.account_name] != null);
+            const won = custDeals.filter(d => d.deal_outcome === 'won').length;
+            const lost = custDeals.filter(d => d.deal_outcome === 'lost').length;
+            const decided = won + lost;
+            return (<>
+              <div style={{fontSize:12, color:'var(--text-sec)'}}>Decided: {decided} · Won: <span style={{color:'var(--green)'}}>{won}</span> · Lost: <span style={{color:'var(--red)'}}>{lost}</span></div>
+              {decided > 0 && <div style={{fontSize:14, fontWeight:700, color:'var(--green)', marginTop:4}}>{fmtPct(100*won/decided,0)} win rate</div>}
+            </>);
+          })()}
+        </div>
+        <div>
+          <div style={{fontSize:13, fontWeight:600, marginBottom:8}}>Prospects (not in Supabase)</div>
+          {(() => {
+            const prospDeals = DEALS.filter(d => MAPPING[d.account_name] == null);
+            const won = prospDeals.filter(d => d.deal_outcome === 'won').length;
+            const lost = prospDeals.filter(d => d.deal_outcome === 'lost').length;
+            const decided = won + lost;
+            return (<>
+              <div style={{fontSize:12, color:'var(--text-sec)'}}>Decided: {decided} · Won: <span style={{color:'var(--green)'}}>{won}</span> · Lost: <span style={{color:'var(--red)'}}>{lost}</span></div>
+              {decided > 0 && <div style={{fontSize:14, fontWeight:700, color:'var(--green)', marginTop:4}}>{fmtPct(100*won/decided,0)} win rate</div>}
+            </>);
+          })()}
+        </div>
+      </div>
+    </div>
+  </>);
+}
+
+
+// ══════════════════════════════════════════════════════════════════════════════
+// TAB 6: DEAL DEEP DIVE
+// ══════════════════════════════════════════════════════════════════════════════
+
+function DealDeepDive() {
+  const [filter, setFilter] = useState('all');
+  const [expanded, setExpanded] = useState(null);
+  const { sort, toggle, sortFn } = useSort('call_count');
+
+  const enrichedDeals = useMemo(() => {
+    return DEALS.filter(d => !isTest(d.account_name || '')).map(d => {
+      const enrich = ENRICHMENT[d.account_name] || {};
+      return {
+        ...d,
+        has_product_data: !!enrich.usage,
+        health_badge: enrich.health_badge || 'unknown',
+        proof_point: enrich.proof_point || null,
+        utilization_pct: enrich.utilization_pct || null,
+        avg_csat: enrich.avg_csat || null,
+        contract: enrich.contract || null,
+      };
+    });
+  }, []);
+
+  const filtered = useMemo(() => {
+    let list = enrichedDeals;
+    if (filter === 'won') list = list.filter(d => d.deal_outcome === 'won');
+    else if (filter === 'lost') list = list.filter(d => d.deal_outcome === 'lost');
+    else if (filter === 'open') list = list.filter(d => d.deal_outcome === 'open');
+    else if (filter === 'has_data') list = list.filter(d => d.has_product_data);
+    return sortFn(list);
+  }, [filter, sort, enrichedDeals]);
+
+  const filterLabels = {
+    all: `All (${enrichedDeals.length})`,
+    won: `Won (${enrichedDeals.filter(d=>d.deal_outcome==='won').length})`,
+    lost: `Lost (${enrichedDeals.filter(d=>d.deal_outcome==='lost').length})`,
+    open: `Open (${enrichedDeals.filter(d=>d.deal_outcome==='open').length})`,
+    has_data: `With Product Data (${enrichedDeals.filter(d=>d.has_product_data).length})`,
+  };
+
+  return (<>
+    <FilterBar options={['all','won','lost','open','has_data']} active={filter} setActive={setFilter} labels={filterLabels} />
+
+    <div className="card" style={{overflowX:'auto'}}>
+      <table>
+        <thead><tr>
+          <th style={{width:20}}></th>
+          <SortableHeader label="Deal" sortKey="deal_name" currentSort={sort} onSort={toggle} />
+          <SortableHeader label="Account" sortKey="account_name" currentSort={sort} onSort={toggle} />
+          <th>Outcome</th>
+          <th>Stage</th>
+          <th>Pipeline</th>
+          <SortableHeader label="Calls" sortKey="call_count" currentSort={sort} onSort={toggle} />
+          <th>HOAi ARR</th>
+          <th>Proof Point</th>
+          <th></th>
+        </tr></thead>
+        <tbody>
+          {filtered.slice(0, 80).map(d => {
+            const isExp = expanded === d.deal_name;
+            return (<React.Fragment key={d.deal_name}>
+              <tr>
+                <td><HealthBadge badge={d.health_badge} /></td>
+                <td style={{fontWeight:600, maxWidth:200, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>{d.deal_name}</td>
+                <td style={{maxWidth:160, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>{d.account_name}</td>
+                <td><span className={`pill pill-${d.deal_outcome==='won'?'green':d.deal_outcome==='lost'?'red':d.deal_outcome==='open'?'blue':'purple'}`}>{d.deal_outcome}</span></td>
+                <td style={{fontSize:12}}>{d.stage}</td>
+                <td><span className="pill pill-teal">{PIPELINE_LABELS[d.pipeline_type]||d.pipeline_type}</span></td>
+                <td>{fmt(d.call_count)}</td>
+                <td>{d.hoai_arr ? fmtUSD(d.hoai_arr) : <span style={{color:'var(--muted)'}}>—</span>}</td>
+                <td><ProofPoint text={d.proof_point} /></td>
+                <td><button className="expand-btn" onClick={() => setExpanded(isExp ? null : d.deal_name)}>{isExp ? '▾' : '▸'}</button></td>
+              </tr>
+              {isExp && <tr><td colSpan={10} style={{padding:0}}>
+                <div className="expand-panel">
+                  <div className="detail-grid">
+                    <div>
+                      <div className="detail-label">Value Props</div>
+                      {Object.entries(d.value_props||{}).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v]) => (
+                        <div key={k} style={{fontSize:12, marginTop:4}}><span className="pill pill-blue">{vpLabel(k)}</span> × {v}</div>
+                      ))}
+                      <div className="detail-label" style={{marginTop:12}}>Objections</div>
+                      {Object.entries(d.objections||{}).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v]) => (
+                        <div key={k} style={{fontSize:12, marginTop:4}}><span className="pill pill-red">{objLabel(k)}</span> × {v}</div>
+                      ))}
+                    </div>
+                    <div>
+                      <div className="detail-label">Contract</div>
+                      {d.contract ? <>
+                        <div style={{fontSize:12, marginTop:4}}>Included: <strong>{fmt(d.contract.included_calls)} calls/mo</strong></div>
+                        <div style={{fontSize:12, marginTop:4}}>Rate: <strong>{fmtUSD(d.contract.rate_per_call, 2)}/call</strong></div>
+                        {d.contract.overage_per_call && <div style={{fontSize:12, marginTop:4}}>Overage: <strong>{fmtUSD(d.contract.overage_per_call, 2)}/call</strong></div>}
+                      </> : <div style={{color:'var(--muted)', fontSize:12}}>No contract data</div>}
+                      {d.utilization_pct != null && <div style={{marginTop:8}}><div className="detail-label">Utilization</div><UtilizationBar pct={d.utilization_pct} /></div>}
+                      {d.avg_csat != null && <div style={{marginTop:4}}><div className="detail-label">CSAT</div><div style={{fontSize:14, fontWeight:600, color: d.avg_csat >= 5 ? 'var(--green)' : 'var(--amber)'}}>{d.avg_csat.toFixed(1)}</div></div>}
+                    </div>
+                    <div>
+                      <div className="detail-label">Sellers</div>
+                      {(d.sellers||[]).map(s => <div key={s} style={{fontSize:12, marginTop:4}}>{s}</div>)}
+                      {d.close_date && <div style={{marginTop:8}}><div className="detail-label">Close Date</div><div style={{fontSize:12}}>{d.close_date}</div></div>}
+                      {d.segment && <div style={{marginTop:8}}><div className="detail-label">Segment</div><div style={{fontSize:12}}>{d.segment}</div></div>}
+                    </div>
+                  </div>
+                  {/* Recent call snippets */}
+                  {(d.snippets||[]).length > 0 && <div style={{marginTop:12}}>
+                    <div className="detail-label">Recent Snippets</div>
+                    {(d.snippets||[]).slice(0,3).map((sn, i) => (
+                      <div key={i} className="snippet" style={{marginTop:6}}>
+                        {sn.text || sn.snippet || 'No text'}
+                        {sn.gong_url && <div style={{marginTop:4}}><a href={sn.gong_url} target="_blank" className="gong-link">Open in Gong →</a></div>}
+                      </div>
+                    ))}
+                  </div>}
+                </div>
+              </td></tr>}
+            </React.Fragment>);
+          })}
+        </tbody>
+      </table>
+      {filtered.length > 80 && <div style={{padding:12, textAlign:'center', color:'var(--muted)', fontSize:12}}>Showing 80 of {filtered.length} deals</div>}
+    </div>
+  </>);
+}
+
+
+// ══════════════════════════════════════════════════════════════════════════════
+// APP SHELL
+// ══════════════════════════════════════════════════════════════════════════════
+
+function App() {
+  const [tab, setTab] = useState('command');
+
+  const tabs = [
+    { id: 'command', label: 'Command Center' },
+    { id: 'reps', label: 'Rep Intelligence', count: SELLERS.length },
+    { id: 'warroom', label: 'Talk Track War Room' },
+    { id: 'customers', label: 'Customer Intelligence', count: S.matched_customers },
+    { id: 'signals', label: 'Strategic Signals', count: (SIGNALS.renewal_risk||[]).length + (SIGNALS.upsell_candidates||[]).length },
+    { id: 'deals', label: 'Deal Deep Dive', count: DEALS.length },
+  ];
+
+  return (<>
+    <header>
+      <div className="container">
+        <h1>Sales Strategy &amp; Ops <span className="tag">BETA</span></h1>
+        <div className="meta">
+          Generated {(D.generated_at||'').slice(0,10)} · Gong data {(D.gong_generated_at||'').slice(0,10)} · {D.period?.start} to {D.period?.end}
+        </div>
+      </div>
+    </header>
+
+    <TabNav tabs={tabs} active={tab} setActive={setTab} />
+
+    <main><div className="container">
+      {tab === 'command' && <CommandCenter />}
+      {tab === 'reps' && <RepIntelligence />}
+      {tab === 'warroom' && <TalkTrackWarRoom />}
+      {tab === 'customers' && <CustomerIntelligence />}
+      {tab === 'signals' && <StrategicSignals />}
+      {tab === 'deals' && <DealDeepDive />}
+    </div></main>
+  </>);
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
